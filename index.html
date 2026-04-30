@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Podcast 單字聽力測驗</title>
+    <style>
+        :root {
+            --primary-color: #ff5722;
+            --bg-color: #1a1a1a;
+            --card-bg: #2d2d2d;
+            --text-color: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .quiz-container {
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.5);
+            text-align: center;
+            width: 100%;
+            max-width: 450px;
+        }
+
+        h1 { margin-bottom: 30px; font-size: 1.8rem; color: var(--primary-color); }
+
+        .audio-btn {
+            background: var(--primary-color);
+            border: none;
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            cursor: pointer;
+            margin-bottom: 25px;
+            transition: transform 0.2s, background 0.3s;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .audio-btn:hover { transform: scale(1.1); background: #f4511e; }
+        .audio-btn svg { fill: white; width: 50px; height: 50px; }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            font-size: 1.2rem;
+            border: 2px solid #444;
+            border-radius: 8px;
+            background: #111;
+            color: white;
+            text-align: center;
+            outline: none;
+            box-sizing: border-box;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus { border-color: var(--primary-color); }
+
+        .message {
+            height: 25px;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        .stats {
+            margin-top: 30px;
+            display: flex;
+            justify-content: space-around;
+            font-size: 0.9rem;
+            color: #aaa;
+        }
+
+        .success { color: #4caf50; }
+        .error { color: #f44336; }
+    </style>
+</head>
+<body>
+
+    <div class="quiz-container">
+        <h1>聽力拼寫挑戰</h1>
+        
+        <button class="audio-btn" onclick="playCurrentWord()" title="播放聲音">
+            <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+        </button>
+
+        <div class="input-group">
+            <input type="text" id="userInput" placeholder="輸入你聽到的單字..." autocomplete="off">
+            <div id="message" class="message"></div>
+        </div>
+
+        <div class="stats">
+            <div>進度: <span id="progress">0</span> / 10</div>
+            <div>準確率: <span id="accuracy">0%</span></div>
+        </div>
+    </div>
+
+    <script>
+        const words = ["episode", "host", "special", "guest", "choose", "chose", "industry", "inviting", "favorite", "fun fact"];
+        let remainingWords = [...words];
+        let currentWord = "";
+        let correctCount = 0;
+        let totalAttempts = 0;
+
+        function nextQuestion() {
+            if (remainingWords.length === 0) {
+                document.querySelector('.quiz-container').innerHTML = `
+                    <h1 class="success">完成挑戰！</h1>
+                    <p>你的準確率：${Math.round((correctCount / totalAttempts) * 100)}%</p>
+                    <button onclick="location.reload()" style="padding:10px 20px; cursor:pointer;">再玩一次</button>
+                `;
+                return;
+            }
+            const randomIndex = Math.floor(Math.random() * remainingWords.length);
+            currentWord = remainingWords[randomIndex];
+            document.getElementById('userInput').value = "";
+            document.getElementById('message').innerText = "";
+            playCurrentWord();
+        }
+
+        function playCurrentWord() {
+            if (!currentWord) return;
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(currentWord);
+            utterance.lang = 'en-US';
+            utterance.rate = 0.8; // 稍微放慢，利於練習
+            window.speechSynthesis.speak(utterance);
+        }
+
+        document.getElementById('userInput').addEventListener('keyup', function(e) {
+            if (e.key === 'Enter') {
+                const answer = this.value.trim().toLowerCase();
+                const msgEl = document.getElementById('message');
+                totalAttempts++;
+
+                if (answer === currentWord.toLowerCase()) {
+                    msgEl.innerText = "正確！✨";
+                    msgEl.className = "message success";
+                    correctCount++;
+                    remainingWords = remainingWords.filter(w => w !== currentWord);
+                    document.getElementById('progress').innerText = words.length - remainingWords.length;
+                    setTimeout(nextQuestion, 1200);
+                } else {
+                    msgEl.innerText = "聽錯了，再試一次 🎧";
+                    msgEl.className = "message error";
+                    this.select();
+                }
+                updateAccuracy();
+            }
+        });
+
+        function updateAccuracy() {
+            const acc = Math.round((correctCount / totalAttempts) * 100);
+            document.getElementById('accuracy').innerText = acc + "%";
+        }
+
+        // 初始化第一題
+        window.onload = () => {
+            const randomIndex = Math.floor(Math.random() * remainingWords.length);
+            currentWord = remainingWords[randomIndex];
+        };
+    </script>
+</body>
+</html>
